@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Notes</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#111}
+    .app{max-width:700px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center}
+    h1{margin:0 0 15px}.card{background:white;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 15px #0001}
+    input,textarea{width:100%;border:1px solid #ddd;border-radius:10px;padding:12px;margin:6px 0;font-size:16px}
+    textarea{min-height:110px;resize:vertical}button{border:0;border-radius:10px;padding:10px 14px;margin:4px;cursor:pointer}
+    .save{background:#111;color:white}.danger{background:#eee;color:#c00}.note-title{font-size:19px;font-weight:bold}.muted{color:#777;font-size:13px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><h1>📝 Notes</h1><button onclick="loadNotes()">↻</button></div>
+  <div class="card">
+    <input id="title" placeholder="Tiêu đề">
+    <textarea id="content" placeholder="Viết ghi chú..."></textarea>
+    <button class="save" onclick="addNote()">Lưu ghi chú</button>
+  </div>
+  <div id="notes"></div>
+</div>
+
+<script>
+const api="/api/notes";
+
+async function loadNotes(){
+  const res=await fetch(api);
+  const notes=await res.json();
+  document.getElementById("notes").innerHTML=notes.map(n=>`
+    <div class="card">
+      <div class="note-title">${escapeHtml(n.title || "Không có tiêu đề")}</div>
+      <p>${escapeHtml(n.content)}</p>
+      <div class="muted">${new Date(n.createdAt).toLocaleString("vi-VN")}</div>
+      <button class="danger" onclick="deleteNote('${n.id}')">Xóa</button>
+    </div>
+  `).join("");
+}
+
+async function addNote(){
+  const title=document.getElementById("title").value.trim();
+  const content=document.getElementById("content").value.trim();
+  if(!content && !title) return alert("Nhập cái gì đó đã 💀");
+  await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,content})});
+  document.getElementById("title").value="";
+  document.getElementById("content").value="";
+  loadNotes();
+}
+
+async function deleteNote(id){
+  await fetch(api+"/"+id,{method:"DELETE"});
+  loadNotes();
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+}
+loadNotes();
+</script>
+</body>
+</html>
