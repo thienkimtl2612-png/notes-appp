@@ -8,7 +8,6 @@ const DB = "./notes.json";
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static("public"));
 
 function readNotes() {
   if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]");
@@ -19,28 +18,37 @@ function saveNotes(notes) {
   fs.writeFileSync(DB, JSON.stringify(notes, null, 2));
 }
 
+app.get("/", (req, res) => {
+  res.sendFile(process.cwd() + "/index.html");
+});
+
 app.get("/api/notes", (req, res) => {
   res.json(readNotes());
 });
 
 app.post("/api/notes", (req, res) => {
-  const { title = "", content = "" } = req.body;
   const notes = readNotes();
+
   const note = {
     id: Date.now().toString(),
-    title,
-    content,
+    title: req.body.title || "",
+    content: req.body.content || "",
     createdAt: new Date().toISOString()
   };
+
   notes.unshift(note);
   saveNotes(notes);
+
   res.status(201).json(note);
 });
 
 app.put("/api/notes/:id", (req, res) => {
   const notes = readNotes();
   const index = notes.findIndex(n => n.id === req.params.id);
-  if (index === -1) return res.status(404).json({ error: "Note not found" });
+
+  if (index === -1) {
+    return res.status(404).json({ error: "Note not found" });
+  }
 
   notes[index] = {
     ...notes[index],
@@ -48,24 +56,23 @@ app.put("/api/notes/:id", (req, res) => {
     content: req.body.content ?? notes[index].content,
     updatedAt: new Date().toISOString()
   };
+
   saveNotes(notes);
   res.json(notes[index]);
 });
 
 app.delete("/api/notes/:id", (req, res) => {
   const notes = readNotes();
-  const filtered = notes.filter(n => n.id !== req.params.id);
-  if (filtered.length === notes.length) {
+  const newNotes = notes.filter(n => n.id !== req.params.id);
+
+  if (newNotes.length === notes.length) {
     return res.status(404).json({ error: "Note not found" });
   }
-  saveNotes(filtered);
+
+  saveNotes(newNotes);
   res.json({ ok: true });
 });
 
-app.get("*", (req, res) => {
-  res.sendFile(process.cwd() + "/public/index.html");
-});
-
 app.listen(PORT, () => {
-  console.log(`Notes API running on port ${PORT}`);
+  console.log("Notes API running on port " + PORT);
 });
